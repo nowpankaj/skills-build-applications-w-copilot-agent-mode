@@ -30,20 +30,25 @@ OctoFit Tracker is a three-tier application for a school fitness program. The st
 
 Record your plan here before editing code.
 
-- Presentation tier decision:
-- Logic tier decision:
-- Data tier decision:
-- Activity tracking approach:
-- Team management approach:
-- Leaderboard approach:
-- Workout suggestions approach:
+- Presentation tier decision: Keep route components and API rendering in `octofit-tracker/frontend/src/components`; use the shared API client and relative `/api` URLs for each capability. Render an accessible loading status, empty state, or alert for API failures, and keep presentation independent of Mongoose and Express.
+- Logic tier decision: Keep HTTP validation and routing in `octofit-tracker/backend/src/routes/api.ts` and Express request handling in `octofit-tracker/backend/src/app.ts`; keep database operations and domain behavior in `octofit-tracker/backend/src/services/octofitService.ts`. Return deliberate 4xx responses for invalid input or missing resources and never expose cast errors as 500 responses.
+- Data tier decision: Define required fields and ObjectId references in Mongoose schemas under `octofit-tracker/backend/src/models`. Keep MongoDB connection configuration on port `27017` and make `octofit-tracker/backend/src/scripts/seed.ts` preserve unrelated application data while updating demo records idempotently.
+- Activity tracking approach: Validate `userId`, `teamId`, `type`, and `minutes`; require well-formed IDs that identify existing records. Store the submitted user/team/type/minutes plus computed points and `occurredAt`, and list stored activities unchanged.
+- Team management approach: Require `name` and `mascot`, default `members` to an empty array, and convert submitted member IDs to team member references. Reject teams without a name with `400` and expose members through team responses.
+- Leaderboard approach: Aggregate activity `points` by team, sum each team total, sort highest first, and add a 1-based `rank` with `teamName` and `totalPoints`.
+- Workout suggestions approach: Find the user by email; return `404` for an unknown email. Prefer a workout matching the user's fitness goal or most recent/repeated activity focus, include a reason tied to that goal or activity, and expose it through the suggestions endpoint.
 
 ## Test plan
 
 Record the commands you run and what each failure means.
 
 - Data-tier command: `npm run test:data --prefix octofit-tracker/backend`
+  - Verified: all 5 data-contract tests pass, including Mongoose field validation and idempotent seed behavior.
 - API command: `npm run test:api --prefix octofit-tracker/backend`
+  - Verified: all 4 API contract tests pass for activities, teams, leaderboard ranking, and workout suggestions.
 - Frontend command: `npm test --prefix octofit-tracker/frontend`
+  - Verified: all 15 presentation contract tests pass for success, loading, empty, and accessible error states.
 - Backend build command: `npm run build --prefix octofit-tracker/backend`
+  - Must pass after implementation to verify TypeScript and contract signatures compile.
 - Frontend build command: `npm run build --prefix octofit-tracker/frontend`
+  - Must pass after implementation to verify React/TypeScript compilation and the Vite production bundle.
